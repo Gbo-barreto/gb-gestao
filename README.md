@@ -91,7 +91,7 @@ Segurança da informação foi tratada como requisito desde o início. O sistema
 | O que o sistema faz | Tema de segurança |
 |---|---|
 | Senhas guardadas só como hash PBKDF2-SHA256 com sal (100 mil iterações) | Armazenamento seguro de credenciais |
-| Bloqueio de 15 minutos após várias tentativas de login erradas | Proteção contra força bruta |
+| Limite de tentativas de login em três níveis: por IP, por e-mail+IP e por e-mail (bloqueio de 15 minutos) | Proteção contra força bruta e *password spraying* |
 | O token de sessão fica no banco só como hash SHA-256; o usuário é desconectado ao inativar a conta ou trocar a senha | Gestão de sessão |
 | Toda consulta é filtrada pela empresa do usuário, com testes que tentam acessar dados de outra empresa pelo endereço e pelos formulários | Controle de acesso / IDOR (OWASP A01) |
 | Perfis e permissões por usuário e por empresa | RBAC |
@@ -101,6 +101,23 @@ Segurança da informação foi tratada como requisito desde o início. O sistema
 | Endpoint antigo do conector sem autenticação desativado e substituído por OAuth 2.1 com PKCE | Correção de vulnerabilidade |
 | Senhas e chaves fora do repositório | Gestão de segredos |
 | Termos de Uso e Política de Privacidade | LGPD |
+
+### Caso real: falhas encontradas e corrigidas no próprio login
+
+Revisando o sistema como atacante, encontrei duas falhas no limite de tentativas de login, que antes era só por e-mail:
+
+1. **Trancar a conta de outra pessoa:** bastava errar a senha de um cliente 5 vezes para que ele ficasse 15 minutos sem conseguir entrar, de qualquer lugar.
+2. **Password spraying:** testar uma senha comum em muitos e-mails diferentes não era barrado, porque o limite contava cada e-mail separadamente.
+
+**Correção:** o limite passou a ter três níveis, calculados no próprio banco para valer mesmo com tentativas simultâneas:
+
+| Nível | Limite | O que barra |
+|---|---|---|
+| E-mail + IP | 5 erros | Força bruta numa conta, sem trancar o dono, que entra de outro lugar |
+| IP | 20 erros | Uma senha testada em vários e-mails a partir do mesmo IP |
+| E-mail (qualquer IP) | 50 erros | Ataque espalhado por muitos IPs contra a mesma conta |
+
+Acertar a senha zera os erros do e-mail, mas não os do IP, para que um atacante com conta própria não consiga "limpar" o IP entrando nela. O IP vem da Cloudflare e não pode ser falsificado pelo visitante. Um teste automatizado simula cada ataque: força bruta, tentativa de trancar a conta alheia, *password spraying*, ataque espalhado e expiração do bloqueio.
 
 ---
 
@@ -117,6 +134,7 @@ Segurança da informação foi tratada como requisito desde o início. O sistema
 
 - Portal do cliente no GB Legaliza, onde o cliente acompanha o andamento por link.
 - Anexos de documentos (Cloudflare R2).
+- Verificação contra robôs (Cloudflare Turnstile) depois de algumas senhas erradas.
 - Autenticação em dois fatores (MFA).
 - CI com testes automáticos a cada envio.
 - Monitoramento com alertas.
