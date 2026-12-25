@@ -26,10 +26,10 @@ Cada empresa cadastrada escolhe um **segmento**, e o sistema mostra só os módu
 ### GB Gestão: operação de restaurantes e bares
 - **PDV:** registra pedidos, recebe pagamentos e baixa o estoque automaticamente.
 - **Pedidos e cozinha:** do atendimento ao fechamento da conta. A tela da cozinha separa cozinha, forno e bar, com tempo, prioridade e observações.
-- **Cardápio digital:** página pública por empresa, onde o cliente monta o pedido, com limite de pedidos em aberto.
+- **Cardápio digital:** página pública por restaurante, onde o cliente monta o pedido; o preço vem sempre do cadastro e o pedido entra para aprovação.
 - **Caixa:** abertura, movimentações, vendas e conferência do fechamento.
 - **Financeiro:** contas a pagar e a receber, vencimentos e resultado.
-- **Conciliação bancária:** importa o extrato, classifica por regras, fecha o mês e gera arquivos para a contabilidade.
+- **Conciliação bancária:** importa o extrato (OFX/CSV), classifica por regras, fecha o mês e gera arquivos para a contabilidade.
 - **Compras:** comparação de cotações por preço, prazo e pagamento.
 - **Produtos, estoque e fichas técnicas:** custo real, rendimento, margem por item, perdas, ajustes e inventário com histórico por usuário.
 - **Clientes:** histórico de compras e programa de fidelidade.
@@ -42,28 +42,33 @@ Cada empresa cadastrada escolhe um **segmento**, e o sistema mostra só os módu
 ### GB Notas: tabelionato de notas
 - Atendimentos por protocolo, com partes, imóveis, documentos, pendências, orçamento e histórico.
 - Análises por tipo de ato: compra e venda, doação, inventário, divórcio, união estável, procuração, análise fiscal e de registro.
-- Gerador de minutas a partir de modelos, e fluxo de conferência: aguardando conferência, aprovado ou apontamentos, com quadro de reentrada.
+- Gerador de minutas a partir de modelos (.docx), e fluxo de conferência: aguardando conferência, aprovado ou apontamentos, com quadro de reentrada.
 - Pacote de pré-conferência para o conferente: minuta, fichas, qualificação, cálculos, checklist e pendências.
 - Painel de gestão da equipe, plantões e emolumentos.
-- **Conector com IA (Claude) via MCP**, protegido por **OAuth 2.1 com PKCE**. Ferramentas para localizar atendimentos, entregar o pacote de pré-conferência, consultar apontamentos e cálculos, registrar emolumentos e plantões e atualizar o andamento.
+- **Conector com IA (Claude) via MCP**, protegido por **OAuth 2.1 com PKCE**.
 
 ### GB Legaliza: escritórios de legalização de empresas
-- **Quadro Kanban** com arrastar e soltar, das etapas Entrada, Documentação, Viabilidade/Prefeitura e Junta Comercial até Órgãos e Concluído.
+- **Quadro Kanban** com arrastar e soltar, das etapas Entrada, Documentação, Viabilidade/Prefeitura e Junta Comercial até Órgãos e Concluído, com filtro por serviço e por responsável.
 - **Modelos de processo** (abertura LTDA, SLU, MEI, alterações e baixa), com checklist copiado para cada processo.
-- Cadastro de **escritórios contábeis** com **tabela de preços por escritório e por serviço**.
-- **Financeiro integrado:** o valor a receber nasce junto com o processo, e há despesas, taxas reembolsáveis e fechamento do mês por escritório.
-- Motivo de parada, comentários e histórico por processo.
-- **Biblioteca de modelos de documentos** (contratos, alterações, procurações), com preenchimento automático pelos dados do processo.
-- **Logo da empresa cliente** no topo do módulo.
+- **Preenchimento pelo CNPJ:** razão social e endereço vêm da Receita (BrasilAPI, com CNPJ.ws de reserva) e o dígito do CNPJ é conferido antes.
+- Cadastro de **escritórios contábeis** com **tabela de preços por escritório e por serviço**, ou modo "escritório único".
+- **Portal do escritório:** link privado onde o contador acompanha os próprios processos, sem login.
+- **Financeiro integrado:** o valor a receber nasce junto com o processo, com despesas, taxas reembolsáveis e fechamento do mês por escritório.
+- **Importação de planilha com prévia:** modelo para baixar, conferência linha a linha antes de gravar e botão para desfazer a importação inteira.
+- **Exportação para Excel** (.xlsx) dos processos.
+- **Relatórios** de processos parados e prazos, e **avisos no sino** de prazo vencendo e processo parado.
+- Motivo de parada, comentários, histórico e **biblioteca de modelos de documentos** com preenchimento automático.
+- Funciona no celular (abas roláveis, tabela com rolagem lateral).
 
 ### Recursos comuns a todos os módulos
 - Multiempresa: um usuário pode ter acesso a várias empresas e troca entre elas pelo menu.
-- Usuários com **perfis e permissões individuais** por empresa.
-- Painel do administrador geral: empresas, segmentos, logo e gestão de contas (redefinir senha, inativar e excluir conta sem histórico).
+- Usuários com **perfis e permissões individuais** por empresa; exclusões só para o gestor.
+- **Login em dois fatores** com aplicativo autenticador (Google Authenticator, Authy), QR code e códigos de recuperação.
+- Painel do administrador geral: empresas, segmentos, logo e gestão de contas.
 - **Auditoria** das ações importantes.
 - **Backup e restauração** dos dados da empresa em JSON.
 - Notificações, aviso de conexão e funcionamento como app instalável (PWA).
-- Cobrança de assinaturas pelo **Asaas** (em sandbox).
+- Cobrança de assinaturas pelo **Asaas**, com histórico de pagamentos.
 - Endpoint `/api/health` para monitorar disponibilidade, sem expor dados.
 
 ---
@@ -78,8 +83,9 @@ Cada empresa cadastrada escolhe um **segmento**, e o sistema mostra só os módu
 | **Formulários e validação** | React Hook Form, Zod |
 | **Back-end e hospedagem** | Cloudflare Workers, com Smart Placement para rodar perto do banco |
 | **Banco de dados** | Cloudflare D1 (SQLite), Drizzle ORM e migrações versionadas |
-| **Integrações** | Asaas (cobrança), MCP com OAuth 2.1 e PKCE (conector do Claude), importação de CSV e XML de NF-e |
-| **Testes** | Testes de ponta a ponta com Miniflare (D1 em memória), testes unitários com o test runner do Node e testes de navegador com Playwright |
+| **Arquivos** | Leitura e geração de .xlsx e .docx com fflate; armazenamento de arquivos no Cloudflare R2 |
+| **Integrações** | Asaas (cobrança), BrasilAPI e CNPJ.ws (CNPJ), MCP com OAuth 2.1 e PKCE (conector do Claude), CSV e XML de NF-e |
+| **Testes e CI** | Mais de 500 verificações automáticas: ponta a ponta com Miniflare (D1 em memória), unitários com o test runner do Node e navegador com Playwright, rodando no **GitHub Actions** a cada envio de código |
 | **Ferramentas** | Git e GitHub, pnpm, Wrangler CLI, ESLint, PowerShell (script de publicação), Claude (IA) como apoio no desenvolvimento |
 
 ---
@@ -91,40 +97,40 @@ Segurança da informação foi tratada como requisito desde o início. O sistema
 | O que o sistema faz | Tema de segurança |
 |---|---|
 | Senhas guardadas só como hash PBKDF2-SHA256 com sal (100 mil iterações) | Armazenamento seguro de credenciais |
-| Limite de tentativas de login em três níveis: por IP, por e-mail+IP e por e-mail (bloqueio de 15 minutos) | Proteção contra força bruta e *password spraying* |
-| O token de sessão fica no banco só como hash SHA-256; o usuário é desconectado ao inativar a conta ou trocar a senha | Gestão de sessão |
-| Toda consulta é filtrada pela empresa do usuário, com testes que tentam acessar dados de outra empresa pelo endereço e pelos formulários | Controle de acesso / IDOR (OWASP A01) |
+| Limite de tentativas de login em três níveis: por IP, por e-mail+IP e por e-mail | Proteção contra força bruta e *password spraying* |
+| Login em dois fatores (TOTP, RFC 6238) com anti-reuso do código, limite de 5 tentativas e códigos de recuperação guardados só como hash | Autenticação forte (MFA) |
+| Token de sessão guardado só como hash SHA-256; cookie `HttpOnly`, `Secure`, `SameSite=Lax` | Gestão de sessão |
+| Toda consulta filtrada pela empresa do usuário, com testes de ataque em todas as 44 rotas do GB Notas e nas ações do restaurante | Controle de acesso / IDOR (OWASP A01) |
 | Perfis e permissões por usuário e por empresa | RBAC |
-| Trilha de auditoria de quem fez o quê | Registro e rastreabilidade |
-| Validação de todos os dados recebidos (CNPJ, valores, datas, senhas, imagens) | Validação de entrada |
-| Verificação de origem nos envios de formulário | Proteção contra CSRF |
-| Endpoint antigo do conector sem autenticação desativado e substituído por OAuth 2.1 com PKCE | Correção de vulnerabilidade |
-| Senhas e chaves fora do repositório | Gestão de segredos |
-| Termos de Uso e Política de Privacidade | LGPD |
+| Origem conferida em todo envio para a API (`proxy.ts`), além da checagem das Server Actions | Proteção contra CSRF |
+| `frame-ancestors`, `X-Frame-Options`, HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy` | Cabeçalhos de segurança / clickjacking |
+| Limite de tamanho aberto de zip (.xlsx/.docx) e leitores de XML em tempo linear | Negação de serviço (zip bomb, ReDoS) |
+| Envio de documento conferido pela assinatura do conteúdo, não pelo tipo informado; download só da empresa dona, com `attachment`, `nosniff` e CSP `sandbox` | Upload e download seguros |
+| Consulta de CNPJ limitada a 60 por hora por usuário | Abuso de recurso |
+| Mensagens de erro fora do endereço (cookie HttpOnly) | Injeção de conteúdo / phishing |
+| Códigos do portal e do conector OAuth guardados só como hash | Segredos em repouso |
+| Trilha de auditoria; senhas e chaves fora do repositório; Termos e Política de Privacidade | Rastreabilidade, segredos, LGPD |
+| Monitor de hora em hora do site, do banco e dos cabeçalhos de segurança, com alerta por e-mail | Monitoramento |
 
-### Caso real: falhas encontradas e corrigidas no próprio login
+### Revisões feitas como atacante
 
-Revisando o sistema como atacante, encontrei duas falhas no limite de tentativas de login, que antes era só por e-mail:
+Em cada módulo, revisei o sistema do ponto de vista de quem quer atacar: reproduzi cada falha antes de corrigir e deixei um teste automático que impede a volta dela. Alguns exemplos reais:
 
-1. **Trancar a conta de outra pessoa:** bastava errar a senha de um cliente 5 vezes para que ele ficasse 15 minutos sem conseguir entrar, de qualquer lugar.
-2. **Password spraying:** testar uma senha comum em muitos e-mails diferentes não era barrado, porque o limite contava cada e-mail separadamente.
-
-**Correção:** o limite passou a ter três níveis, calculados no próprio banco para valer mesmo com tentativas simultâneas:
-
-| Nível | Limite | O que barra |
-|---|---|---|
-| E-mail + IP | 5 erros | Força bruta numa conta, sem trancar o dono, que entra de outro lugar |
-| IP | 20 erros | Uma senha testada em vários e-mails a partir do mesmo IP |
-| E-mail (qualquer IP) | 50 erros | Ataque espalhado por muitos IPs contra a mesma conta |
-
-Acertar a senha zera os erros do e-mail, mas não os do IP, para que um atacante com conta própria não consiga "limpar" o IP entrando nela. O IP vem da Cloudflare e não pode ser falsificado pelo visitante. Um teste automatizado simula cada ataque: força bruta, tentativa de trancar a conta alheia, *password spraying*, ataque espalhado e expiração do bloqueio.
+| Falha encontrada | Correção |
+|---|---|
+| Errar a senha de um cliente 5 vezes trancava a conta dele, e uma senha comum podia ser testada em muitos e-mails | Limite em três níveis calculado no banco (5 por e-mail+IP, 20 por IP, 50 por e-mail) |
+| Usuário de um restaurante conseguia marcar como pronto ou cancelar itens da cozinha de outro restaurante | Itens só mudam se o pedido for da empresa da pessoa (teste: antes 4 de 8 falhavam) |
+| Um .xlsx de 300 KB abria 950 MB na memória; um .docx de 400 KB usava 440 MB | Tamanho aberto conferido antes de descompactar |
+| XML malformado travava a leitura por mais de 1 minuto (expressões regulares com tempo quadrático) | Leitores reescritos em uma passada só: de minutos para milissegundos |
+| O sistema podia ser aberto dentro de outro site (clickjacking) | Cabeçalhos de segurança em todas as respostas |
+| Uma função interna ficava exposta como endpoint e revelava o perfil de pessoas de outras empresas | Movida para módulo só do servidor |
 
 ---
 
 ## Decisões de projeto
 
 - **Um sistema, vários segmentos:** os módulos compartilham login, permissões e auditoria, e cada empresa vê só o que é do seu negócio.
-- **Desempenho com o banco longe do Brasil:** o D1 não tem servidor na América do Sul. Para compensar, as consultas rodam em paralelo, o Smart Placement leva o processamento para perto do banco, a tela responde na hora com atualização otimista e cada aba é pré-carregada quando o mouse passa por cima. A troca de aba caiu de cerca de 1,4 s para 0,07 s.
+- **Desempenho com o banco longe do Brasil:** consultas em paralelo, Smart Placement, atualização otimista e pré-carregamento das abas. A troca de aba caiu de cerca de 1,4 s para 0,07 s.
 - **Custo baixo:** a infraestrutura serverless da Cloudflare permite começar com custo quase zero.
 - **Mudanças em produção só com confirmação**, sempre com testes antes de publicar.
 
@@ -132,12 +138,10 @@ Acertar a senha zera os erros do e-mail, mas não os do IP, para que um atacante
 
 ## Próximos passos
 
-- Portal do cliente no GB Legaliza, onde o cliente acompanha o andamento por link.
-- Anexos de documentos (Cloudflare R2).
+- Ativar os **anexos nos processos do GB Legaliza** (contrato, RG, comprovante): já implementados e testados, aguardando a ativação do armazenamento R2.
 - Verificação contra robôs (Cloudflare Turnstile) depois de algumas senhas erradas.
-- Autenticação em dois fatores (MFA).
-- CI com testes automáticos a cada envio.
-- Monitoramento com alertas.
+- Cifrar a chave do autenticador com um segredo do Worker.
+- Monitoramento de erros da aplicação (além da disponibilidade).
 
 ---
 
